@@ -12,8 +12,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.mindarena.ui.components.LiquidGlassBottomNavigation
 import com.example.mindarena.ui.components.NavigationTab
+import com.example.mindarena.ui.create.CreateScreen
 import com.example.mindarena.ui.explore.ExploreScreen
 import com.example.mindarena.ui.home.HomeScreen
+import com.example.mindarena.ui.profile.ProfileScreen
 import com.example.mindarena.ui.theme.WarmCream
 
 @Composable
@@ -37,11 +39,13 @@ fun MainContainer(
             NavigationTab.EXPLORE -> {
                 ExploreScreen()
             }
-            NavigationTab.CREATE, NavigationTab.PROFILE -> {
-                // Fallback / placeholder content for Create and Profile destinations
-                HomeScreen(
-                    onNavigateToExplore = { selectedTab = NavigationTab.EXPLORE }
+            NavigationTab.CREATE -> {
+                CreateScreen(
+                    onChallengePublished = { selectedTab = NavigationTab.EXPLORE }
                 )
+            }
+            NavigationTab.PROFILE -> {
+                ProfileScreen()
             }
         }
 

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "51686848499",
+    "project_id": "mindarena-3ead1",
+    "storage_bucket": "mindarena-3ead1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:51686848499:android:ad1fccab71f4d3fc6c4486",
+        "android_client_info": {
+          "package_name": "com.example.mindarena"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBe-7NzoNliZNAySYb2Vca_kwYshuDZJKg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

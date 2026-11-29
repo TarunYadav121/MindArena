@@ -30,6 +30,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.mindarena.data.model.Question
+import com.example.mindarena.data.model.QuizFirestoreEntity
+import com.example.mindarena.data.model.resolveQuizIcon
 import com.example.mindarena.ui.components.DifficultyBadge
 import com.example.mindarena.ui.components.DifficultyLevel
 import com.example.mindarena.ui.theme.DmSansFontFamily
@@ -51,8 +54,51 @@ data class QuizItemData(
     val author: String? = null,
     val questionType: String = "MCQ", // MCQ or Written
     val isPopular: Boolean = false,
-    val isNew: Boolean = false
-)
+    val isNew: Boolean = false,
+    val questions: List<Question> = emptyList(),
+    val coverImageUrl: String? = null,
+    val iconKey: String = "globe"
+) {
+    fun toFirestoreEntity(): QuizFirestoreEntity = QuizFirestoreEntity(
+        id = id,
+        title = title,
+        subject = subject,
+        difficulty = difficulty.name,
+        questionCount = questionCount,
+        durationMinutes = durationMinutes,
+        iconKey = iconKey,
+        coverImageUrl = coverImageUrl,
+        author = author,
+        questionType = questionType,
+        isPopular = isPopular,
+        isNew = isNew,
+        questions = questions
+    )
+}
+
+fun QuizFirestoreEntity.toQuizItemData(): QuizItemData {
+    val level = try {
+        DifficultyLevel.valueOf(difficulty.uppercase())
+    } catch (_: Exception) {
+        DifficultyLevel.MEDIUM
+    }
+    return QuizItemData(
+        id = id,
+        title = title,
+        subject = subject,
+        difficulty = level,
+        questionCount = if (questions.isNotEmpty()) questions.size else questionCount,
+        durationMinutes = durationMinutes,
+        icon = resolveQuizIcon(iconKey, subject),
+        author = author,
+        questionType = questionType,
+        isPopular = isPopular,
+        isNew = isNew,
+        questions = questions,
+        coverImageUrl = coverImageUrl,
+        iconKey = iconKey
+    )
+}
 
 val mockQuizzes: List<QuizItemData> = listOf(
     QuizItemData(

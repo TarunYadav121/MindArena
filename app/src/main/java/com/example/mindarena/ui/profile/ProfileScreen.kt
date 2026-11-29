@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Notifications
@@ -38,6 +39,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.mindarena.data.model.UserProfile
+import com.example.mindarena.data.repository.AuthRepository
 import com.example.mindarena.ui.components.MindArenaHeader
 import com.example.mindarena.ui.theme.DmSansFontFamily
 import com.example.mindarena.ui.theme.DmSerifDisplayFontFamily
@@ -53,8 +56,11 @@ import com.example.mindarena.ui.theme.WarmCream
 @Composable
 fun ProfileScreen(
     modifier: Modifier = Modifier,
+    userProfile: UserProfile = AuthRepository.DEFAULT_GUEST_PROFILE,
     onNotificationClick: () -> Unit = {},
-    onSettingsClick: () -> Unit = {}
+    onSettingsClick: () -> Unit = {},
+    onSignInClick: () -> Unit = {},
+    onSignOutClick: () -> Unit = {}
 ) {
     val scrollState = rememberScrollState()
 
@@ -89,7 +95,7 @@ fun ProfileScreen(
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // User Avatar Circle
+                // User Avatar Circle with Initials
                 Box(
                     modifier = Modifier
                         .size(72.dp)
@@ -97,11 +103,12 @@ fun ProfileScreen(
                         .background(SelectedBackground),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Person,
-                        contentDescription = "Avatar",
-                        tint = Terracotta,
-                        modifier = Modifier.size(36.dp)
+                    Text(
+                        text = userProfile.initials,
+                        color = Terracotta,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = DmSansFontFamily
                     )
                 }
 
@@ -109,14 +116,14 @@ fun ProfileScreen(
 
                 // User Name & Rank Title
                 Text(
-                    text = "Alex Thorne",
+                    text = userProfile.displayName,
                     color = Espresso,
                     fontSize = 24.sp,
                     fontFamily = DmSerifDisplayFontFamily
                 )
 
                 Text(
-                    text = "Level 14  •  Arena Scholar",
+                    text = "Level ${userProfile.level}  •  Arena Scholar",
                     color = Terracotta,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
@@ -131,10 +138,10 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceAround
                 ) {
-                    ProfileStatItem("Quizzes", "142")
-                    ProfileStatItem("Global Rank", "#94")
-                    ProfileStatItem("Win Rate", "76%")
-                    ProfileStatItem("Streak", "7 Days")
+                    ProfileStatItem("Quizzes", "${userProfile.completedQuizzesCount}")
+                    ProfileStatItem("Global Rank", "#${userProfile.globalRank}")
+                    ProfileStatItem("Win Rate", "${userProfile.accuracyPercentage}%")
+                    ProfileStatItem("Streak", "${userProfile.currentStreakDays} Days")
                 }
             }
 
@@ -219,6 +226,13 @@ fun ProfileScreen(
                     title = "Help & Support",
                     icon = Icons.AutoMirrored.Outlined.HelpOutline,
                     onClick = {},
+                    showDivider = true
+                )
+
+                ProfileOptionRow(
+                    title = if (userProfile.uid.startsWith("guest")) "Sign In / Register Account" else "Sign Out (${userProfile.email})",
+                    icon = if (userProfile.uid.startsWith("guest")) Icons.Outlined.Person else Icons.AutoMirrored.Outlined.Logout,
+                    onClick = if (userProfile.uid.startsWith("guest")) onSignInClick else onSignOutClick,
                     showDivider = false
                 )
             }

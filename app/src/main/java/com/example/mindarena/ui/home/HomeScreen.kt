@@ -2,7 +2,6 @@ package com.example.mindarena.ui.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -15,18 +14,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.mindarena.ui.components.MindArenaHeader
+import com.example.mindarena.ui.explore.mockQuizzes
+import com.example.mindarena.ui.explore.QuizItemData
 import com.example.mindarena.ui.theme.DmSerifDisplayFontFamily
 import com.example.mindarena.ui.theme.Espresso
 import com.example.mindarena.ui.theme.WarmCream
 
 @Composable
 fun HomeScreen(
+    modifier: Modifier = Modifier,
+    quizzes: List<QuizItemData> = emptyList(),
     onNavigateToExplore: () -> Unit = {},
+    onNavigateToCreate: () -> Unit = {},
+    onJoinArenaRoom: (String) -> Unit = {},
     onNotificationClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
-    modifier: Modifier = Modifier
+    onStartQuiz: (QuizItemData) -> Unit = {}
 ) {
     val scrollState = rememberScrollState()
+    val sourceQuizzes = if (quizzes.isNotEmpty()) quizzes else mockQuizzes
+    val dailyChallengeQuiz = sourceQuizzes.firstOrNull() ?: mockQuizzes[0]
 
     Column(
         modifier = modifier
@@ -45,7 +52,7 @@ fun HomeScreen(
                 .fillMaxSize()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 100.dp) // Bottom padding for floating navigation bar
+                .padding(bottom = 100.dp)
         ) {
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -62,23 +69,23 @@ fun HomeScreen(
 
             // Daily Challenge Card
             DailyChallengeCard(
-                onStartChallenge = { /* Handle challenge */ }
+                onStartChallenge = { onStartQuiz(dailyChallengeQuiz) }
             )
 
             Spacer(modifier = Modifier.height(24.dp))
 
             // Live in the Arena
             LiveInArenaSection(
-                onJoinRoom = { /* Handle join room */ }
+                onJoinRoom = { onJoinArenaRoom("SPEED-402") }
             )
 
             Spacer(modifier = Modifier.height(24.dp))
 
             // Quick Access Section (All 3 items)
             QuickAccessSection(
-                onJoinLiveQuiz = { /* Handle live quiz */ },
-                onCreateChallenge = { /* Handle create */ },
-                onPracticeSolo = { /* Handle solo */ }
+                onJoinLiveQuiz = { onStartQuiz(dailyChallengeQuiz) },
+                onCreateChallenge = onNavigateToCreate,
+                onPracticeSolo = { onStartQuiz(sourceQuizzes.getOrElse(1) { dailyChallengeQuiz }) }
             )
 
             Spacer(modifier = Modifier.height(24.dp))

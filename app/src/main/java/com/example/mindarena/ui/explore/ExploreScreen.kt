@@ -50,10 +50,11 @@ import com.example.mindarena.ui.theme.WarmCream
 
 @Composable
 fun ExploreScreen(
+    modifier: Modifier = Modifier,
+    quizzes: List<QuizItemData> = emptyList(),
     onNotificationClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
-    onQuizClick: (QuizItemData) -> Unit = {},
-    modifier: Modifier = Modifier
+    onQuizClick: (QuizItemData) -> Unit = {}
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedSubject by remember { mutableStateOf<String?>(null) }
@@ -62,10 +63,11 @@ fun ExploreScreen(
     var showFilterSheet by remember { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
+    val sourceQuizzes = if (quizzes.isNotEmpty()) quizzes else mockQuizzes
 
-    // Active filtering & sorting logic over mock quiz dataset
-    val filteredQuizzes = remember(searchQuery, selectedSubject, selectedTab, filterState) {
-        mockQuizzes.filter { quiz ->
+    // Active filtering & sorting logic over quiz dataset
+    val filteredQuizzes = remember(sourceQuizzes, searchQuery, selectedSubject, selectedTab, filterState) {
+        sourceQuizzes.filter { quiz ->
             // Search filter
             val matchesSearch = searchQuery.isBlank() ||
                 quiz.title.contains(searchQuery, ignoreCase = true) ||
@@ -283,7 +285,7 @@ fun ExploreScreen(
 
             // Featured Science Challenge Card
             FeaturedChallengeCard(
-                onExploreQuiz = { /* Handle featured quiz */ }
+                onExploreQuiz = { onQuizClick(sourceQuizzes.getOrElse(3) { sourceQuizzes[0] }) }
             )
 
             Spacer(modifier = Modifier.height(28.dp))

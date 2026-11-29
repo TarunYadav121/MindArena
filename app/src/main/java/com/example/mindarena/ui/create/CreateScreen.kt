@@ -39,6 +39,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.mindarena.data.model.Question
 import com.example.mindarena.ui.components.DifficultyLevel
 import com.example.mindarena.ui.components.MindArenaHeader
 import com.example.mindarena.ui.components.PrimaryTerracottaButton
@@ -63,7 +64,13 @@ data class QuestionDraft(
 fun CreateScreen(
     onNotificationClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
-    onChallengePublished: () -> Unit = {},
+    onChallengePublished: (
+        title: String,
+        subject: String,
+        difficulty: DifficultyLevel,
+        durationMinutes: Int,
+        questions: List<Question>
+    ) -> Unit = { _, _, _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     var quizTitle by remember { mutableStateOf("") }
@@ -71,7 +78,6 @@ fun CreateScreen(
     var selectedDifficulty by remember { mutableStateOf(DifficultyLevel.MEDIUM) }
     var selectedDuration by remember { mutableStateOf("10 min") }
     val questions = remember { mutableStateListOf(QuestionDraft()) }
-
     val scrollState = rememberScrollState()
 
     Column(
@@ -326,7 +332,25 @@ fun CreateScreen(
             // 3. Publish Action
             PrimaryTerracottaButton(
                 text = "Publish Challenge",
-                onClick = onChallengePublished
+                onClick = {
+                    val durationInt = selectedDuration.filter { it.isDigit() }.toIntOrNull() ?: 10
+                    val questionList = questions.mapIndexed { idx, draft ->
+                        Question(
+                            prompt = draft.questionText.ifBlank { "Question ${idx + 1}" },
+                            options = draft.options.mapIndexed { oIdx, opt ->
+                                opt.ifBlank { "Option ${listOf("A", "B", "C", "D").getOrElse(oIdx) { "" }}" }
+                            },
+                            correctAnswerIndex = draft.correctAnswerIndex
+                        )
+                    }
+                    onChallengePublished(
+                        quizTitle.ifBlank { "Community Challenge" },
+                        selectedSubject ?: "General Knowledge",
+                        selectedDifficulty,
+                        durationInt,
+                        questionList
+                    )
+                }
             )
         }
     }

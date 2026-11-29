@@ -13,22 +13,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.EmojiEvents
-import androidx.compose.material.icons.outlined.LocalFireDepartment
-import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Shield
-import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.Sensors
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +39,8 @@ import androidx.compose.ui.unit.sp
 import com.example.mindarena.data.model.UserProfile
 import com.example.mindarena.data.repository.AuthRepository
 import com.example.mindarena.ui.components.MindArenaHeader
+import com.example.mindarena.ui.components.StatusTag
+import com.example.mindarena.ui.explore.QuizItemData
 import com.example.mindarena.ui.theme.DmSansFontFamily
 import com.example.mindarena.ui.theme.DmSerifDisplayFontFamily
 import com.example.mindarena.ui.theme.Espresso
@@ -57,29 +56,32 @@ import com.example.mindarena.ui.theme.WarmCream
 fun ProfileScreen(
     modifier: Modifier = Modifier,
     userProfile: UserProfile = AuthRepository.DEFAULT_GUEST_PROFILE,
+    myQuizzes: List<QuizItemData> = emptyList(),
     onNotificationClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onSignInClick: () -> Unit = {},
-    onSignOutClick: () -> Unit = {}
+    onSignOutClick: () -> Unit = {},
+    onNavigateToMyQuizzes: () -> Unit = {},
+    onCreateQuizClick: () -> Unit = {}
 ) {
-    val scrollState = rememberScrollState()
+    val liveCount = myQuizzes.count { it.isLive }
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(WarmCream)
     ) {
-        // Shared Header
+        // Shared Header with safe insets
         MindArenaHeader(
+            userInitials = userProfile.initials,
             onNotificationClick = onNotificationClick,
             onProfileClick = {}
         )
 
-        // Scrollable Profile Content
+        // Profile Content Container
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 100.dp)
         ) {
@@ -100,7 +102,8 @@ fun ProfileScreen(
                     modifier = Modifier
                         .size(72.dp)
                         .clip(CircleShape)
-                        .background(SelectedBackground),
+                        .background(SelectedBackground)
+                        .border(1.dp, Terracotta, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -114,88 +117,159 @@ fun ProfileScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // User Name & Rank Title
+                // User Name & Email
                 Text(
-                    text = userProfile.displayName,
+                    text = userProfile.displayName.ifBlank { "Learner" },
                     color = Espresso,
                     fontSize = 24.sp,
                     fontFamily = DmSerifDisplayFontFamily
                 )
 
-                Text(
-                    text = "Level ${userProfile.level}  •  Arena Scholar",
-                    color = Terracotta,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = DmSansFontFamily,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
+                if (userProfile.email.isNotBlank()) {
+                    Text(
+                        text = userProfile.email,
+                        color = MutedTaupe,
+                        fontSize = 13.sp,
+                        fontFamily = DmSansFontFamily,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Stats Summary Grid
+                // Stats Summary
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceAround
                 ) {
-                    ProfileStatItem("Quizzes", "${userProfile.completedQuizzesCount}")
-                    ProfileStatItem("Global Rank", "#${userProfile.globalRank}")
-                    ProfileStatItem("Win Rate", "${userProfile.accuracyPercentage}%")
-                    ProfileStatItem("Streak", "${userProfile.currentStreakDays} Days")
+                    ProfileStatItem("Quizzes Created", "${myQuizzes.size}")
+                    ProfileStatItem("Score Points", "${userProfile.totalPoints}")
+                    ProfileStatItem("Player Level", "Lv. ${userProfile.level}")
                 }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // 2. Achievements Section
-            Text(
-                text = "Achievements",
-                color = Espresso,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = DmSansFontFamily
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            // 2. "My Quizzes" Dedicated Access Button
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(PaperWhite)
+                    .border(1.dp, SandBorder, RoundedCornerShape(18.dp))
             ) {
-                AchievementBadgeItem(
-                    title = "Trivia Titan",
-                    subtitle = "100 Wins",
-                    icon = Icons.Outlined.EmojiEvents,
-                    modifier = Modifier.weight(1f)
-                )
+                // Main Button: My Quizzes
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onNavigateToMyQuizzes() }
+                        .padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(SelectedBackground),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CollectionsBookmark,
+                            contentDescription = "My Quizzes",
+                            tint = Terracotta,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
 
-                AchievementBadgeItem(
-                    title = "Streak Legend",
-                    subtitle = "7 Days Active",
-                    icon = Icons.Outlined.LocalFireDepartment,
-                    modifier = Modifier.weight(1f)
-                )
+                    Spacer(modifier = Modifier.width(14.dp))
 
-                AchievementBadgeItem(
-                    title = "Science Pro",
-                    subtitle = "Top Scholar",
-                    icon = Icons.Outlined.Star,
-                    modifier = Modifier.weight(1f)
-                )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "My Quizzes",
+                                color = Espresso,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = DmSansFontFamily
+                            )
+                            if (liveCount > 0) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                StatusTag(text = "$liveCount LIVE", isLive = true)
+                            }
+                        }
+                        Text(
+                            text = "${myQuizzes.size} Challenges • Tap to view, manage, and host",
+                            color = MutedTaupe,
+                            fontSize = 12.sp,
+                            fontFamily = DmSansFontFamily
+                        )
+                    }
+
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        contentDescription = "Open",
+                        tint = Terracotta,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                HorizontalDivider(color = SandBorder, thickness = 1.dp, modifier = Modifier.padding(horizontal = 18.dp))
+
+                // Create New Challenge Action
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onCreateQuizClick() }
+                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(TagBackground),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Add,
+                            contentDescription = "Create",
+                            tint = Terracotta,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    Text(
+                        text = "Create New Quiz Challenge",
+                        color = Espresso,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        fontFamily = DmSansFontFamily,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MutedTaupe,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // 3. Settings & Preferences List
+            // 3. Essential Account & Settings Options
             Text(
-                text = "Account Settings",
+                text = "Account",
                 color = Espresso,
-                fontSize = 20.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = DmSansFontFamily
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Column(
                 modifier = Modifier
@@ -205,34 +279,16 @@ fun ProfileScreen(
                     .border(1.dp, SandBorder, RoundedCornerShape(18.dp))
             ) {
                 ProfileOptionRow(
-                    title = "Notifications & Reminders",
-                    icon = Icons.Outlined.Notifications,
-                    onClick = {}
-                )
-
-                ProfileOptionRow(
-                    title = "App Preferences & Theme",
-                    icon = Icons.Outlined.Settings,
-                    onClick = onSettingsClick
-                )
-
-                ProfileOptionRow(
-                    title = "Privacy & Security",
-                    icon = Icons.Outlined.Shield,
-                    onClick = {}
-                )
-
-                ProfileOptionRow(
-                    title = "Help & Support",
-                    icon = Icons.AutoMirrored.Outlined.HelpOutline,
-                    onClick = {},
+                    title = if (userProfile.uid.isBlank()) "Sign In / Register Account" else "Sign Out (${userProfile.email.ifBlank { userProfile.displayName }})",
+                    icon = if (userProfile.uid.isBlank()) Icons.Outlined.Person else Icons.AutoMirrored.Outlined.Logout,
+                    onClick = if (userProfile.uid.isBlank()) onSignInClick else onSignOutClick,
                     showDivider = true
                 )
 
                 ProfileOptionRow(
-                    title = if (userProfile.uid.startsWith("guest")) "Sign In / Register Account" else "Sign Out (${userProfile.email})",
-                    icon = if (userProfile.uid.startsWith("guest")) Icons.Outlined.Person else Icons.AutoMirrored.Outlined.Logout,
-                    onClick = if (userProfile.uid.startsWith("guest")) onSignInClick else onSignOutClick,
+                    title = "App Info • MindArena v1.0",
+                    icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                    onClick = onSettingsClick,
                     showDivider = false
                 )
             }
@@ -246,62 +302,13 @@ private fun ProfileStatItem(label: String, value: String) {
         Text(
             text = value,
             color = Espresso,
-            fontSize = 18.sp,
+            fontSize = 20.sp,
             fontFamily = DmSerifDisplayFontFamily
         )
         Text(
             text = label,
             color = MutedTaupe,
-            fontSize = 11.sp,
-            fontFamily = DmSansFontFamily
-        )
-    }
-}
-
-@Composable
-private fun AchievementBadgeItem(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(PaperWhite)
-            .border(1.dp, SandBorder, RoundedCornerShape(14.dp))
-            .padding(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(SelectedBackground),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = title,
-                tint = Terracotta,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = title,
-            color = Espresso,
             fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = DmSansFontFamily
-        )
-
-        Text(
-            text = subtitle,
-            color = MutedTaupe,
-            fontSize = 10.sp,
             fontFamily = DmSansFontFamily
         )
     }
@@ -314,30 +321,30 @@ private fun ProfileOptionRow(
     onClick: () -> Unit,
     showDivider: Boolean = true
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(16.dp),
+                .clickable { onClick() }
+                .padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(CircleShape)
                     .background(TagBackground),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = Espresso,
-                    modifier = Modifier.size(20.dp)
+                    tint = Terracotta,
+                    modifier = Modifier.size(18.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(14.dp))
 
             Text(
                 text = title,
@@ -352,16 +359,15 @@ private fun ProfileOptionRow(
                 imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MutedTaupe,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
 
         if (showDivider) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(SandBorder.copy(alpha = 0.6f))
+            HorizontalDivider(
+                color = SandBorder,
+                thickness = 1.dp,
+                modifier = Modifier.padding(horizontal = 18.dp)
             )
         }
     }

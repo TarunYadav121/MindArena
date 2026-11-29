@@ -42,21 +42,26 @@ class AuthViewModel(
         }
     }
 
-    fun signUp(name: String, email: String, pass: String, onSuccess: () -> Unit = {}) {
+    fun signUpWithVerification(name: String, email: String, pass: String, onSuccess: () -> Unit) {
         if (name.isBlank() || email.isBlank() || pass.isBlank()) {
-            _errorMessage.value = "Please complete all registration fields."
+            _errorMessage.value = "Please fill in all fields."
+            return
+        }
+        if (!email.contains("@") || !email.contains(".")) {
+            _errorMessage.value = "Please enter a valid email address."
             return
         }
         if (pass.length < 6) {
-            _errorMessage.value = "Password must be at least 6 characters long."
+            _errorMessage.value = "Password must be at least 6 characters."
             return
         }
         viewModelScope.launch {
             _isLoading.value = true
             _errorMessage.value = null
-            val result = repository.signUp(name, email, pass)
+            val result = repository.signUpWithEmailVerification(name, email, pass)
             _isLoading.value = false
             if (result.isSuccess) {
+                _successMessage.value = "Verification email sent. Please check your inbox."
                 onSuccess()
             } else {
                 _errorMessage.value = result.exceptionOrNull()?.localizedMessage ?: "Registration failed."
@@ -64,20 +69,61 @@ class AuthViewModel(
         }
     }
 
-    fun resetPassword(email: String) {
-        if (email.isBlank()) {
-            _errorMessage.value = "Please enter your email to reset password."
+    fun checkVerificationStatus(email: String, pass: String, onResult: (Boolean, String?) -> Unit) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _errorMessage.value = null
+            val result = repository.checkEmailVerified(email, pass)
+            _isLoading.value = false
+            if (result.isSuccess) {
+                val isVerified = result.getOrNull() == true
+                if (isVerified) {
+                    _successMessage.value = "Email verified successfully! Welcome to MindArena."
+                }
+                onResult(isVerified, null)
+            } else {
+                val err = result.exceptionOrNull()?.localizedMessage ?: "Verification check failed."
+                _errorMessage.value = err
+                onResult(false, err)
+            }
+        }
+    }
+
+    fun resendVerificationEmail(onResult: (Boolean, String?) -> Unit) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            _errorMessage.value = null
+            val result = repository.resendVerificationEmail()
+            _isLoading.value = false
+            if (result.isSuccess) {
+                _successMessage.value = "New verification email sent. Please check your inbox."
+                onResult(true, null)
+            } else {
+                val err = result.exceptionOrNull()?.localizedMessage ?: "Failed to resend verification email."
+                _errorMessage.value = err
+                onResult(false, err)
+            }
+        }
+    }
+
+    fun sendPasswordReset(email: String, onResult: (Boolean, String?) -> Unit) {
+        if (email.isBlank() || !email.contains("@") || !email.contains(".")) {
+            _errorMessage.value = "Please enter a valid email address."
+            onResult(false, "Please enter a valid email address.")
             return
         }
         viewModelScope.launch {
             _isLoading.value = true
             _errorMessage.value = null
-            val result = repository.resetPassword(email)
+            val result = repository.sendPasswordReset(email)
             _isLoading.value = false
             if (result.isSuccess) {
-                _successMessage.value = "Password reset email sent. Check your inbox."
+                _successMessage.value = "Password reset email sent to $email. Please check your inbox."
+                onResult(true, null)
             } else {
-                _errorMessage.value = result.exceptionOrNull()?.localizedMessage ?: "Failed to send reset link."
+                val err = result.exceptionOrNull()?.localizedMessage ?: "Failed to send reset email."
+                _errorMessage.value = err
+                onResult(false, err)
             }
         }
     }

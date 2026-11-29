@@ -34,9 +34,13 @@ data class QuizFirestoreEntity(
     val iconKey: String = "globe",
     val coverImageUrl: String? = null,
     val author: String? = null,
+    val authorId: String? = null,
     val questionType: String = "MCQ",
     val isPopular: Boolean = false,
     val isNew: Boolean = false,
+    val isLive: Boolean = false,
+    val roomCode: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
     val questions: List<Question> = emptyList()
 )
 

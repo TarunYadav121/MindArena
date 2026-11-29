@@ -62,6 +62,7 @@ data class QuestionDraft(
 
 @Composable
 fun CreateScreen(
+    userInitials: String? = null,
     onNotificationClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onChallengePublished: (
@@ -87,6 +88,7 @@ fun CreateScreen(
     ) {
         // Shared Header
         MindArenaHeader(
+            userInitials = userInitials,
             onNotificationClick = onNotificationClick,
             onProfileClick = onProfileClick
         )

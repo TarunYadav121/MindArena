@@ -22,14 +22,25 @@ import com.example.mindarena.ui.theme.DmSansFontFamily
 import com.example.mindarena.ui.theme.DmSerifDisplayFontFamily
 import com.example.mindarena.ui.theme.Espresso
 import com.example.mindarena.ui.theme.MutedTaupe
+import com.example.mindarena.ui.explore.QuizItemData
 import com.example.mindarena.ui.theme.PaperWhite
 import com.example.mindarena.ui.theme.Terracotta
+import java.util.Calendar
 
 @Composable
 fun DailyChallengeCard(
+    quiz: QuizItemData? = null,
     onStartChallenge: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+    val dayCode = String.format("#%03d", dayOfYear)
+
+    val title = quiz?.title ?: "How far can you go?"
+    val subject = quiz?.subject ?: "General Knowledge"
+    val questionCount = quiz?.questionCount ?: 5
+    val durationMinutes = quiz?.durationMinutes ?: 5
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -53,7 +64,7 @@ fun DailyChallengeCard(
             )
 
             Text(
-                text = "#094",
+                text = dayCode,
                 color = MutedTaupe,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -65,9 +76,9 @@ fun DailyChallengeCard(
 
         // Title
         Text(
-            text = "How far can you go?",
+            text = title,
             color = PaperWhite,
-            fontSize = 26.sp,
+            fontSize = 24.sp,
             fontFamily = DmSerifDisplayFontFamily
         )
 
@@ -86,7 +97,7 @@ fun DailyChallengeCard(
 
         // Metadata
         Text(
-            text = "General Knowledge  •  10 Questions  •  5 min",
+            text = "$subject  •  $questionCount Questions  •  $durationMinutes min",
             color = MutedTaupe,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,

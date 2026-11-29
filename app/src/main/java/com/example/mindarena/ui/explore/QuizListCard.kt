@@ -52,9 +52,13 @@ data class QuizItemData(
     val durationMinutes: Int,
     val icon: ImageVector,
     val author: String? = null,
+    val authorId: String? = null,
     val questionType: String = "MCQ", // MCQ or Written
     val isPopular: Boolean = false,
     val isNew: Boolean = false,
+    val isLive: Boolean = false,
+    val roomCode: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
     val questions: List<Question> = emptyList(),
     val coverImageUrl: String? = null,
     val iconKey: String = "globe"
@@ -69,9 +73,13 @@ data class QuizItemData(
         iconKey = iconKey,
         coverImageUrl = coverImageUrl,
         author = author,
+        authorId = authorId,
         questionType = questionType,
         isPopular = isPopular,
         isNew = isNew,
+        isLive = isLive,
+        roomCode = roomCode,
+        createdAt = createdAt,
         questions = questions
     )
 }
@@ -91,9 +99,13 @@ fun QuizFirestoreEntity.toQuizItemData(): QuizItemData {
         durationMinutes = durationMinutes,
         icon = resolveQuizIcon(iconKey, subject),
         author = author,
+        authorId = authorId,
         questionType = questionType,
         isPopular = isPopular,
         isNew = isNew,
+        isLive = isLive,
+        roomCode = roomCode,
+        createdAt = createdAt,
         questions = questions,
         coverImageUrl = coverImageUrl,
         iconKey = iconKey

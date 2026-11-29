@@ -1,9 +1,10 @@
 package com.example.mindarena.data.repository
 
 import com.example.mindarena.data.firebase.FirebaseProvider
+import com.example.mindarena.data.model.ArenaParticipant
+import com.example.mindarena.data.model.ArenaRoom
 import com.example.mindarena.data.model.QuizFirestoreEntity
 import com.example.mindarena.ui.explore.QuizItemData
-import com.example.mindarena.ui.explore.mockQuizzes
 import com.example.mindarena.ui.explore.toQuizItemData
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -16,12 +17,12 @@ import kotlinx.coroutines.tasks.await
 
 /**
  * Repository layer handling Quizzes and Challenges.
- * Bridges local in-memory dataset with Cloud Firestore snapshot listeners and Cloud Storage.
+ * Bridges local in-memory dataset with Cloud Firestore snapshot listeners and Arena rooms.
  */
 class QuizRepository private constructor() {
 
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val _quizzesFlow = MutableStateFlow<List<QuizItemData>>(mockQuizzes)
+    private val _quizzesFlow = MutableStateFlow<List<QuizItemData>>(emptyList())
     val quizzesFlow: StateFlow<List<QuizItemData>> = _quizzesFlow.asStateFlow()
 
     init {
@@ -37,11 +38,7 @@ class QuizRepository private constructor() {
                     val remoteList = snapshot.documents.mapNotNull { doc ->
                         doc.toObject(QuizFirestoreEntity::class.java)?.copy(id = doc.id)?.toQuizItemData()
                     }
-                    if (remoteList.isNotEmpty()) {
-                        // Merge remote items with local defaults, avoiding duplicates by id
-                        val merged = (remoteList + _quizzesFlow.value).distinctBy { it.id }
-                        _quizzesFlow.value = merged
-                    }
+                    _quizzesFlow.value = remoteList.sortedByDescending { it.createdAt }
                 }
         } catch (_: Exception) {
             // Graceful fallback to in-memory state
@@ -58,6 +55,37 @@ class QuizRepository private constructor() {
                     .document(entity.id)
                     .set(entity)
                     .await()
+
+                // If this is a live arena quiz with roomCode, also create the arena room document immediately
+                if (quiz.isLive && !quiz.roomCode.isNullOrBlank()) {
+                    val arenaRoom = ArenaRoom(
+                        roomCode = quiz.roomCode,
+                        quizId = quiz.id,
+                        title = quiz.title,
+                        subject = quiz.subject,
+                        difficulty = quiz.difficulty.name,
+                        durationMinutes = quiz.durationMinutes,
+                        status = "LOBBY",
+                        hostId = quiz.authorId ?: "",
+                        hostName = quiz.author ?: "Host",
+                        participants = if (!quiz.authorId.isNullOrBlank()) {
+                            listOf(
+                                ArenaParticipant(
+                                    id = quiz.authorId,
+                                    name = quiz.author ?: "Host",
+                                    score = 0,
+                                    isHost = true,
+                                    isUser = true
+                                )
+                            )
+                        } else emptyList(),
+                        questions = quiz.questions
+                    )
+                    firestore.collection(FirebaseProvider.ARENAS_COLLECTION)
+                        .document(quiz.roomCode)
+                        .set(arenaRoom)
+                        .await()
+                }
             }
 
             // Update local StateFlow immediately
@@ -77,6 +105,52 @@ class QuizRepository private constructor() {
         }
     }
 
+    suspend fun updateQuiz(quiz: QuizItemData): Result<QuizItemData> {
+        return try {
+            val firestore = FirebaseProvider.firestore
+            if (firestore != null) {
+                val entity = quiz.toFirestoreEntity()
+                firestore.collection(FirebaseProvider.QUIZZES_COLLECTION)
+                    .document(entity.id)
+                    .set(entity)
+                    .await()
+
+                if (!quiz.roomCode.isNullOrBlank()) {
+                    firestore.collection(FirebaseProvider.ARENAS_COLLECTION)
+                        .document(quiz.roomCode)
+                        .update(
+                            mapOf(
+                                "title" to quiz.title,
+                                "durationMinutes" to quiz.durationMinutes,
+                                "questions" to quiz.questions
+                            )
+                        ).await()
+                }
+            }
+
+            val current = _quizzesFlow.value.toMutableList()
+            val index = current.indexOfFirst { it.id == quiz.id }
+            if (index != -1) {
+                current[index] = quiz
+            } else {
+                current.add(0, quiz)
+            }
+            _quizzesFlow.value = current
+
+            Result.success(quiz)
+        } catch (e: Exception) {
+            val current = _quizzesFlow.value.toMutableList()
+            val index = current.indexOfFirst { it.id == quiz.id }
+            if (index != -1) {
+                current[index] = quiz
+            } else {
+                current.add(0, quiz)
+            }
+            _quizzesFlow.value = current
+            Result.success(quiz)
+        }
+    }
+
     fun addQuiz(quiz: QuizItemData) {
         repositoryScope.launch {
             publishQuiz(quiz)
@@ -85,6 +159,10 @@ class QuizRepository private constructor() {
 
     fun getQuizById(id: String): QuizItemData? {
         return _quizzesFlow.value.find { it.id == id }
+    }
+
+    fun getQuizByRoomCode(roomCode: String): QuizItemData? {
+        return _quizzesFlow.value.find { it.roomCode.equals(roomCode.trim(), ignoreCase = true) }
     }
 
     companion object {

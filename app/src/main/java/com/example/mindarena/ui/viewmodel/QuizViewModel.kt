@@ -55,7 +55,8 @@ class QuizViewModel(
         var list = quizzes.filter { quiz ->
             val matchesSearch = query.isBlank() ||
                 quiz.title.contains(query, ignoreCase = true) ||
-                quiz.subject.contains(query, ignoreCase = true)
+                quiz.subject.contains(query, ignoreCase = true) ||
+                (quiz.roomCode != null && quiz.roomCode.contains(query.trim(), ignoreCase = true))
 
             val matchesSubject = subject == null || quiz.subject.equals(subject, ignoreCase = true)
 
@@ -132,11 +133,14 @@ class QuizViewModel(
         difficulty: DifficultyLevel,
         durationMinutes: Int,
         questions: List<Question>,
-        onSuccess: () -> Unit
+        authorName: String = "You",
+        authorId: String? = null,
+        onSuccess: (QuizItemData) -> Unit
     ) {
         viewModelScope.launch {
             _isPublishing.value = true
             val quizId = UUID.randomUUID().toString().take(8)
+            val roomCode = "SPEED-" + (100..999).random()
             val iconKey = when (subject.lowercase()) {
                 "science" -> "science"
                 "technology" -> "code"
@@ -153,17 +157,30 @@ class QuizViewModel(
                 questionCount = questions.size,
                 durationMinutes = durationMinutes,
                 icon = resolveQuizIcon(iconKey, subject),
-                author = "You",
+                author = authorName,
+                authorId = authorId,
                 questionType = "MCQ",
                 isPopular = false,
                 isNew = true,
+                isLive = true,
+                roomCode = roomCode,
                 questions = questions,
                 iconKey = iconKey
             )
 
             repository.publishQuiz(newQuiz)
             _isPublishing.value = false
-            onSuccess()
+            onSuccess(newQuiz)
+        }
+    }
+
+    fun updateQuiz(
+        quiz: QuizItemData,
+        onSuccess: (QuizItemData) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            repository.updateQuiz(quiz)
+            onSuccess(quiz)
         }
     }
 }

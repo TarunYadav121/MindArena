@@ -16,12 +16,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mindarena.data.repository.AuthRepository
 import com.example.mindarena.ui.arena.LiveArenaRoomScreen
 import com.example.mindarena.ui.components.AuthDialog
+import com.example.mindarena.ui.components.ChallengePublishedDialog
 import com.example.mindarena.ui.components.LiquidGlassBottomNavigation
 import com.example.mindarena.ui.components.NavigationTab
 import com.example.mindarena.ui.create.CreateScreen
 import com.example.mindarena.ui.explore.ExploreScreen
 import com.example.mindarena.ui.explore.QuizItemData
 import com.example.mindarena.ui.home.HomeScreen
+import com.example.mindarena.ui.profile.MyQuizzesScreen
 import com.example.mindarena.ui.profile.ProfileScreen
 import com.example.mindarena.ui.quiz.QuizPlayScreen
 import com.example.mindarena.ui.quiz.QuizResultsScreen
@@ -42,12 +44,33 @@ fun MainContainer(
     val authSuccess by authViewModel.successMessage.collectAsState()
 
     var showAuthDialog by remember { mutableStateOf(false) }
+    var publishedQuiz by remember { mutableStateOf<QuizItemData?>(null) }
     var selectedTab by remember { mutableStateOf(NavigationTab.HOME) }
     var activeQuiz by remember { mutableStateOf<QuizItemData?>(null) }
     var activeArenaRoomCode by remember { mutableStateOf<String?>(null) }
+    var isMyQuizzesOpen by remember { mutableStateOf(false) }
     var quizScore by remember { mutableIntStateOf(0) }
     var totalQuestionsCount by remember { mutableIntStateOf(4) }
     var isQuizCompleted by remember { mutableStateOf(false) }
+
+    val currentUid = currentUser?.uid
+    val currentName = currentUser?.displayName ?: "You"
+    val myQuizzes = quizzes.filter {
+        (currentUid != null && currentUid.isNotBlank() && it.authorId == currentUid) ||
+        it.author == currentName ||
+        it.author == "You"
+    }
+
+    // Top-right Profile Avatar Click Handler:
+    // If logged in -> go straight to Profile Tab
+    // If guest -> show Auth dialog
+    val onProfileAvatarClicked: () -> Unit = {
+        if (currentUser != null && currentUser?.uid?.isNotBlank() == true) {
+            selectedTab = NavigationTab.PROFILE
+        } else {
+            showAuthDialog = true
+        }
+    }
 
     Box(
         modifier = modifier
@@ -58,10 +81,33 @@ fun MainContainer(
         val currentQuiz = activeQuiz
 
         if (currentRoomCode != null) {
+            val associatedQuiz = quizzes.find { it.roomCode.equals(currentRoomCode, ignoreCase = true) }
             // Live Arena Multiplayer Room Lobby & Match Screen
             LiveArenaRoomScreen(
                 initialRoomCode = currentRoomCode,
+                currentUser = currentUser ?: AuthRepository.DEFAULT_GUEST_PROFILE,
+                initialQuiz = associatedQuiz,
                 onBackClick = { activeArenaRoomCode = null }
+            )
+        } else if (isMyQuizzesOpen) {
+            // Dedicated "My Quizzes" Page
+            MyQuizzesScreen(
+                myQuizzes = myQuizzes,
+                currentUser = currentUser ?: AuthRepository.DEFAULT_GUEST_PROFILE,
+                onBackClick = { isMyQuizzesOpen = false },
+                onCreateNewClick = {
+                    isMyQuizzesOpen = false
+                    selectedTab = NavigationTab.CREATE
+                },
+                onQuizClick = { quiz ->
+                    isMyQuizzesOpen = false
+                    activeQuiz = quiz
+                },
+                onJoinLiveRoom = { code ->
+                    isMyQuizzesOpen = false
+                    activeArenaRoomCode = code
+                },
+                onUpdateQuiz = { updated -> quizViewModel.updateQuiz(updated) }
             )
         } else if (currentQuiz != null) {
             if (!isQuizCompleted) {
@@ -100,23 +146,26 @@ fun MainContainer(
                 NavigationTab.HOME -> {
                     HomeScreen(
                         quizzes = quizzes,
+                        userInitials = currentUser?.initials,
                         onNavigateToExplore = { selectedTab = NavigationTab.EXPLORE },
                         onNavigateToCreate = { selectedTab = NavigationTab.CREATE },
                         onJoinArenaRoom = { roomCode -> activeArenaRoomCode = roomCode },
                         onStartQuiz = { quiz -> activeQuiz = quiz },
-                        onProfileClick = { showAuthDialog = true }
+                        onProfileClick = onProfileAvatarClicked
                     )
                 }
                 NavigationTab.EXPLORE -> {
                     ExploreScreen(
                         quizzes = quizzes,
+                        userInitials = currentUser?.initials,
                         onQuizClick = { quiz -> activeQuiz = quiz },
-                        onProfileClick = { showAuthDialog = true }
+                        onProfileClick = onProfileAvatarClicked
                     )
                 }
                 NavigationTab.CREATE -> {
                     CreateScreen(
-                        onProfileClick = { showAuthDialog = true },
+                        userInitials = currentUser?.initials,
+                        onProfileClick = onProfileAvatarClicked,
                         onChallengePublished = { title, subject, difficulty, durationMinutes, questions ->
                             quizViewModel.publishChallenge(
                                 title = title,
@@ -124,8 +173,10 @@ fun MainContainer(
                                 difficulty = difficulty,
                                 durationMinutes = durationMinutes,
                                 questions = questions,
-                                onSuccess = {
-                                    selectedTab = NavigationTab.EXPLORE
+                                authorName = currentUser?.displayName ?: "You",
+                                authorId = currentUser?.uid,
+                                onSuccess = { createdQuiz ->
+                                    publishedQuiz = createdQuiz
                                 }
                             )
                         }
@@ -134,8 +185,11 @@ fun MainContainer(
                 NavigationTab.PROFILE -> {
                     ProfileScreen(
                         userProfile = currentUser ?: AuthRepository.DEFAULT_GUEST_PROFILE,
+                        myQuizzes = myQuizzes,
                         onSignInClick = { showAuthDialog = true },
-                        onSignOutClick = { authViewModel.signOut() }
+                        onSignOutClick = { authViewModel.signOut() },
+                        onNavigateToMyQuizzes = { isMyQuizzesOpen = true },
+                        onCreateQuizClick = { selectedTab = NavigationTab.CREATE }
                     )
                 }
             }
@@ -147,7 +201,26 @@ fun MainContainer(
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
 
-            // Auth Dialog
+            // Published Challenge Share Modal
+            val created = publishedQuiz
+            if (created != null) {
+                ChallengePublishedDialog(
+                    isOpen = true,
+                    quizTitle = created.title,
+                    roomCode = created.roomCode ?: "SPEED-402",
+                    onDismiss = { publishedQuiz = null },
+                    onStartLiveMatch = { code ->
+                        publishedQuiz = null
+                        activeArenaRoomCode = code
+                    },
+                    onGoToMyQuizzes = {
+                        publishedQuiz = null
+                        isMyQuizzesOpen = true
+                    }
+                )
+            }
+
+            // Auth Dialog with Real Email Verification & Password Reset Email
             AuthDialog(
                 isOpen = showAuthDialog,
                 onDismiss = {
@@ -162,13 +235,24 @@ fun MainContainer(
                         showAuthDialog = false
                     }
                 },
-                onSignUp = { name, email, pass ->
-                    authViewModel.signUp(name, email, pass) {
-                        showAuthDialog = false
+                onSignUpWithVerification = { name, email, pass, onEmailSent ->
+                    authViewModel.signUpWithVerification(name, email, pass) {
+                        onEmailSent()
                     }
                 },
-                onForgotPassword = { email ->
-                    authViewModel.resetPassword(email)
+                onCheckEmailVerified = { email, pass, onVerified ->
+                    authViewModel.checkVerificationStatus(email, pass) { isVerified, err ->
+                        if (isVerified) {
+                            showAuthDialog = false
+                        }
+                        onVerified(isVerified, err)
+                    }
+                },
+                onResendVerificationEmail = { onSent ->
+                    authViewModel.resendVerificationEmail(onSent)
+                },
+                onSendPasswordResetEmail = { email, onSent ->
+                    authViewModel.sendPasswordReset(email, onSent)
                 }
             )
         }

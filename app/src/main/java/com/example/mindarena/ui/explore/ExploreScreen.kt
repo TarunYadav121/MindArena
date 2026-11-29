@@ -52,6 +52,7 @@ import com.example.mindarena.ui.theme.WarmCream
 fun ExploreScreen(
     modifier: Modifier = Modifier,
     quizzes: List<QuizItemData> = emptyList(),
+    userInitials: String? = null,
     onNotificationClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
     onQuizClick: (QuizItemData) -> Unit = {}
@@ -63,7 +64,7 @@ fun ExploreScreen(
     var showFilterSheet by remember { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
-    val sourceQuizzes = if (quizzes.isNotEmpty()) quizzes else mockQuizzes
+    val sourceQuizzes = quizzes
 
     // Active filtering & sorting logic over quiz dataset
     val filteredQuizzes = remember(sourceQuizzes, searchQuery, selectedSubject, selectedTab, filterState) {
@@ -71,7 +72,8 @@ fun ExploreScreen(
             // Search filter
             val matchesSearch = searchQuery.isBlank() ||
                 quiz.title.contains(searchQuery, ignoreCase = true) ||
-                quiz.subject.contains(searchQuery, ignoreCase = true)
+                quiz.subject.contains(searchQuery, ignoreCase = true) ||
+                (quiz.roomCode != null && quiz.roomCode.contains(searchQuery.trim(), ignoreCase = true))
 
             // Subject filter
             val matchesSubject = selectedSubject == null || quiz.subject.equals(selectedSubject, ignoreCase = true)
@@ -123,6 +125,7 @@ fun ExploreScreen(
     ) {
         // Shared Header
         MindArenaHeader(
+            userInitials = userInitials,
             onNotificationClick = onNotificationClick,
             onProfileClick = onProfileClick
         )
@@ -281,12 +284,14 @@ fun ExploreScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            if (sourceQuizzes.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(24.dp))
 
-            // Featured Science Challenge Card
-            FeaturedChallengeCard(
-                onExploreQuiz = { onQuizClick(sourceQuizzes.getOrElse(3) { sourceQuizzes[0] }) }
-            )
+                // Featured Challenge Card
+                FeaturedChallengeCard(
+                    onExploreQuiz = { onQuizClick(sourceQuizzes[0]) }
+                )
+            }
 
             Spacer(modifier = Modifier.height(28.dp))
 

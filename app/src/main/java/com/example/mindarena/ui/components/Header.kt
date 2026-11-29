@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +30,7 @@ import com.example.mindarena.ui.theme.DmSerifDisplayFontFamily
 import com.example.mindarena.ui.theme.Espresso
 import com.example.mindarena.ui.theme.PaperWhite
 import com.example.mindarena.ui.theme.SandBorder
+import com.example.mindarena.ui.theme.SelectedBackground
 import com.example.mindarena.ui.theme.Terracotta
 
 @Composable
@@ -41,7 +43,8 @@ fun MindArenaHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .statusBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Logo Badge ('M' in Terracotta block)
@@ -103,18 +106,19 @@ fun MindArenaHeader(
 
         Spacer(modifier = Modifier.width(10.dp))
 
-        // Neutral Profile Avatar Placeholder (or initials if provided)
+        // Profile Avatar Button (Shows Initials if signed in, or Person icon)
         IconButton(
             onClick = onProfileClick,
             modifier = Modifier
                 .size(38.dp)
                 .clip(CircleShape)
-                .background(SandBorder)
+                .background(if (!userInitials.isNullOrBlank()) SelectedBackground else SandBorder)
+                .border(1.dp, if (!userInitials.isNullOrBlank()) Terracotta else SandBorder, CircleShape)
         ) {
             if (!userInitials.isNullOrBlank()) {
                 Text(
                     text = userInitials,
-                    color = Espresso,
+                    color = Terracotta,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     fontFamily = DmSansFontFamily

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -99,7 +100,9 @@ fun QuizPlayScreen(
     var score by remember { mutableIntStateOf(0) }
     var timeRemaining by remember { mutableIntStateOf(30) }
 
-    val activeQuestions = if (quizItem.questions.isNotEmpty()) quizItem.questions else sampleQuestions
+    val activeQuestions = remember(quizItem.id) {
+        (if (quizItem.questions.isNotEmpty()) quizItem.questions else sampleQuestions).shuffled()
+    }
     val currentQuestion = activeQuestions.getOrElse(currentQuestionIndex) { activeQuestions[0] }
     val totalQuestions = activeQuestions.size
     val progress = (currentQuestionIndex + 1).toFloat() / totalQuestions
@@ -130,6 +133,7 @@ fun QuizPlayScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
